@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Container DATA (MariaDB)
+  data:
+    image: mariadb:latest
+    container_name: data
+    networks:
+      - net-tp3
+    environment:
+      # Utilisation de la variable imposée par le sujet
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: tp_db
+    volumes:
+      # Initialisation de la base avec le fichier SQL de l'étape 2
+      - ../etape2/src/create.sql:/docker-entrypoint-initdb.d/create.sql
+
+  # Container SCRIPT (PHP)
+  script:
+    # On demande à Compose de builder l'image à partir du Dockerfile de l'étape 2
+    build: ../etape2/.
+    container_name: script
+    networks:
+      - net-tp3
+    volumes:
+      - ../etape2/src:/app
+
+  # Container HTTP (Nginx)
+  http:
+    image: nginx:latest
+    container_name: http
+    networks:
+      - net-tp3
+    ports:
+      - "8080:80"
+    volumes:
+      - ../etape2/src:/app
+      - ../etape1/config/default.conf:/etc/nginx/conf.d/default.conf
+
+networks:
+  net-tp3:
+    driver: bridge
